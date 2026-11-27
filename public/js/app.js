@@ -167,45 +167,60 @@ async function triggerDataExtractionAndAnalysis() {
   setLoadingState(true);
 
   try {
-    const rawSheets = [];
     const allAppliedFilters = [];
     const allSelectedMarks = [];
 
-    for (const ws of state.availableWorksheets) {
-      try {
-        const maxRows = getMaxRowsForWorksheet(ws.name);
-        const summaryData = await ws.getSummaryDataAsync({ maxRows });
-        const wsFilters = await ws.getFiltersAsync();
-        const wsMarks = await collectSelectedMarks(ws);
-        allSelectedMarks.push(...wsMarks);
+    const sheetResults = await Promise.all(
+      state.availableWorksheets.map(async (ws) => {
+        try {
+          const maxRows = getMaxRowsForWorksheet(ws.name);
+          const lowerName = String(ws.name || '').toLowerCase();
+          const shouldCheckMarks = lowerName.includes('kelurahan') || lowerName.includes('tren');
 
-        const columns = summaryData.columns.map(c => c.fieldName);
-        const rows = summaryData.data.map(r =>
-          r.map(cell => ({
-            raw: cell.value,
-            formatted: cell.formattedValue
-          }))
-        );
+          const [summaryData, wsFilters, wsMarks] = await Promise.all([
+            ws.getSummaryDataAsync({ maxRows }),
+            ws.getFiltersAsync(),
+            shouldCheckMarks ? collectSelectedMarks(ws) : Promise.resolve([])
+          ]);
 
-        wsFilters.forEach(f => {
-          if (f.appliedValues && f.appliedValues.length > 0) {
-            allAppliedFilters.push({
-              worksheet: ws.name,
-              fieldName: f.fieldName,
-              appliedValues: f.appliedValues.map(v => v.formattedValue || v.value)
-            });
-          }
-        });
+          const columns = summaryData.columns.map(c => c.fieldName);
+          const rows = summaryData.data.map(r =>
+            r.map(cell => ({
+              raw: cell.value,
+              formatted: cell.formattedValue
+            }))
+          );
 
-        rawSheets.push({
-          worksheetName: ws.name,
-          columns,
-          rows
-        });
-      } catch (err) {
-        console.warn(`Could not read data from worksheet ${ws.name}:`, err);
-      }
-    }
+          const filters = [];
+          wsFilters.forEach(f => {
+            if (f.appliedValues && f.appliedValues.length > 0) {
+              filters.push({
+                worksheet: ws.name,
+                fieldName: f.fieldName,
+                appliedValues: f.appliedValues.map(v => v.formattedValue || v.value)
+              });
+            }
+          });
+
+          return {
+            sheet: { worksheetName: ws.name, columns, rows },
+            filters,
+            marks: wsMarks
+          };
+        } catch (err) {
+          console.warn(`Could not read data from worksheet ${ws.name}:`, err);
+          return null;
+        }
+      })
+    );
+
+    const rawSheets = [];
+    sheetResults.forEach(res => {
+      if (!res) return;
+      rawSheets.push(res.sheet);
+      allAppliedFilters.push(...res.filters);
+      allSelectedMarks.push(...res.marks);
+    });
 
     const jakwifiSummary = window.JakwifiAggregator.aggregateJakwifiData({
       dashboardName: state.dashboard.name || 'summary (3)',
