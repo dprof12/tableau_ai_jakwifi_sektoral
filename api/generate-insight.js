@@ -166,7 +166,7 @@ export default async function handler(req, res) {
         apiKey,
         baseURL: 'https://openrouter.ai/api/v1',
         defaultHeaders: {
-          'HTTP-Referer': 'https://tableau-ai-jakwifi-sektoral.vercel.app',
+          'HTTP-Referer': 'https://tableauaijakwifisektoral.vercel.app',
           'X-Title': 'Tableau AI Insight JakWifi Sektoral'
         }
       });
