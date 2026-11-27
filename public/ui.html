@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau AI Insight - JakWifi Sektoral</title>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Polyfill for older embedded Chromium in Tableau Desktop -->
+  <script>
+    if (!String.prototype.at) {
+      String.prototype.at = function(n) {
+        n = Math.trunc(n) || 0;
+        if (n < 0) n += this.length;
+        if (n < 0 || n >= this.length) return undefined;
+        return this.charAt(n);
+      };
+    }
+    if (!Array.prototype.at) {
+      Array.prototype.at = function(n) {
+        n = Math.trunc(n) || 0;
+        if (n < 0) n += this.length;
+        if (n < 0 || n >= this.length) return undefined;
+        return this[n];
+      };
+    }
+  </script>
+
+  <!-- Self-contained Tableau Extensions JS SDK & Marked.js (Zero External CDN) -->
+  <script src="js/tableau.extensions.1.latest.js"></script>
+  <script src="js/marked.min.js"></script>
+</head>
+<body>
+  <div class="pure-text-container" id="appContainer">
+
+    <!-- Bold Title Header -->
+    <h3 class="insight-title-header">Insight</h3>
+
+    <!-- Skeleton Loading State (Minimalist shimmer) -->
+    <div id="loadingView" class="loading-state hidden">
+      <div class="shimmer-line line-title"></div>
+      <div class="shimmer-line line-full"></div>
+      <div class="shimmer-line line-three-quarters"></div>
+      <div class="loading-subtle-hint">
+        <span class="spinner-dot"></span>
+        <span id="loadingHint">Menyusun insight data...</span>
+      </div>
+    </div>
+
+    <!-- Pure Insight Text Area -->
+    <div id="insightView" class="insight-view-text">
+      <p class="placeholder-text">Menghubungkan ke Tableau...</p>
+    </div>
+
+    <!-- Error Message Display -->
+    <div id="errorView" class="error-view-inline hidden">
+      <p id="errorMessage" class="error-inline-msg">Gagal memuat insight.</p>
+    </div>
+
+  </div>
+
+  <!-- Pure Client Pre-Aggregator & Main Logic -->
+  <script src="js/jakwifi-aggregator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
